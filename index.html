@@ -67,7 +67,7 @@ td input,td select{min-height:34px;padding:4px 6px;font-size:14px}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 .lockbar,.lockempbar{display:none}.lock .lockbar,.lockemp .lockempbar{display:block}
-.lockemp #eNome,.lockemp #eBanco,.lockemp #ePref,.lockemp #eBase,.lockemp #eHR,.lockemp #eHP,.lockemp #eComp,.lockemp #eCompPag,.lockemp #eSemHP,.lockemp #eCSR,.lockemp #eCcPref,.lockemp #eConc,.lockemp #fConf,.lockemp label:has(#fConf){pointer-events:none;opacity:.55}
+.lockemp #eNome,.lockemp #eBanco,.lockemp #ePref,.lockemp #eBase,.lockemp #eHR,.lockemp #eHP,.lockemp #ccBox,.lockemp #eComp,.lockemp #eCompPag,.lockemp #eSemHP,.lockemp #eCSR,.lockemp #eCcPref,.lockemp #eConc,.lockemp #fConf,.lockemp label:has(#fConf){pointer-events:none;opacity:.55}
 .lockemp #bNovaEmp,.lockemp #bDelEmp{display:none!important}
 .lock #t1 input,.lock #t1 select,.lock #t1 textarea,.lock #t1 .btn,.lock #t1 .x,.lock #t1 .drop,.lock #t1 label.btn{pointer-events:none;opacity:.55}
 .lock #t1 #planoBusca{pointer-events:auto;opacity:1}
@@ -86,7 +86,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:6px;paddin
 </head>
 <body>
 <header class="top">
-  <h1>Integrador contábil <small style="font:500 12px Inter,sans-serif;opacity:.6">versão 23/12-h</small></h1>
+  <h1>Integrador contábil <small style="font:500 12px Inter,sans-serif;opacity:.6">versão 23/12-i</small></h1>
   <p>Extrato bancário e planilha de apoio entram, saem os lançamentos no layout de importação do Contmatic. Cada empresa tem plano de contas, regras e conta do banco próprios.</p>
   <div class="bar">
     <label>Empresa<select id="selEmp" style="min-width:260px"></select></label>
@@ -127,6 +127,19 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:6px;paddin
       <button class="btn sec" id="bAddBk" style="margin:8px 0 12px">+ Conta de banco</button>
       <label class="f">Complemento padrão (quando não há regra)<input id="eComp" placeholder="{NOME} cfe NF {NF}"></label>
       <label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="eConc" style="width:auto;min-height:auto"> Número da NF entre os conciliadores &lt; &gt; (Contmatic)</label>
+            <div class="card" style="margin:10px 0;padding:12px;border:1px solid var(--line,#dbe3ef);border-radius:10px" id="ccBox">
+        <label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="eCC" style="width:auto;min-height:auto"> Esta empresa trabalha com centro de custo (gera o TXT com centro de custo)</label>
+        <div id="ccCfgBox" hidden>
+          <div class="row" style="align-items:flex-end"><div class="f" style="flex:1"><b id="ccResumo">Plano por centro de custo: nenhum</b><div class="mut" style="font-size:12px">Planilha em qualquer formato com o código do centro e a descrição; ao importar você confere as colunas. Importar de novo substitui o plano atual.</div></div>
+            <label class="btn sec" style="cursor:pointer">Importar plano por centro de custo<input type="file" id="ccArq" accept=".xlsx,.xls,.csv" hidden></label>
+            <button class="btn sec" id="ccVer" type="button">Ver centros</button></div>
+          <div class="row"><label class="f">Centro das contas patrimoniais (ativo e passivo)<input id="eCcPatr" placeholder="ex.: 99.99.99999.9999.9999" style="width:220px"></label><label class="f">Centro "a ratear" (resultado sem protocolo)<input id="eCcRat" placeholder="ex.: 02.99.99999.9999.9999" style="width:220px"></label><label class="f">Nível do código onde está o departamento do protocolo<input id="eCcNiv" inputmode="numeric" placeholder="3" style="width:70px"></label></div>
+          <div class="f"><b>Centro fixo por conta</b> <span class="mut" style="font-size:12px">(contas de resultado que sempre vão para o mesmo centro, sem protocolo: tarifas, receitas, juros…)</span></div>
+          <div class="tbl" style="max-height:200px"><table><thead><tr><th>Conta (reduzida)</th><th>Centro de custo</th><th></th></tr></thead><tbody id="ccFixTb"></tbody></table></div>
+          <div class="row"><input id="ccFixC" placeholder="Conta" style="width:110px" list="dlPlano"><input id="ccFixV" placeholder="Centro de custo" list="dlCCe" style="width:240px"><button class="btn sec" id="ccFixAdd" type="button">Incluir</button></div>
+          <datalist id="dlCCe"></datalist>
+        </div>
+      </div>
       <label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="eCSR" style="width:auto;min-height:auto"> Ao digitar a conta na linha do lançamento, perguntar: só este lançamento ou criar regra</label>
       <label class="f">Complemento padrão de pagamento (opcional; vazio = usa o de cima)<input id="eCompPag" placeholder="{AAAAMMDD}APD {NOME} #Doc. {DOC} protocolo #{PROT}"></label>
       <div class="row"><label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="eSemHP" style="width:auto;min-height:auto"> Pagamentos sem código de histórico (sobe só o complemento)</label><label class="f">Prefixo do centro de custo em {CC}<input id="eCcPref" placeholder="1." style="width:90px"></label></div>
@@ -458,7 +471,7 @@ function renderBk(){const b=emp().bancos;$('bkTb').innerHTML=b.length?b.map((x,i
 function renderBkSel(){const e=emp();const cs=[...new Set([+e.banco,...e.bancos.map(b=>+b.conta),...bancosPlano(e.plano).map(p=>+p.red)].filter(Boolean))];const sel=$('extBk');const cur=sel.value;sel.innerHTML=cs.map(c=>`<option value="${c}">${c}${contaNome(c)?' — '+esc(contaNome(c)):''}</option>`).join('');if(cs.includes(+cur))sel.value=cur;if(W.ext&&W.ext.length)setTimeout(aplicarIdent,0)}
 function baseLabels(){const b=emp().base;const t=b?` (base ${b})`:'';$('lHR').textContent='Histórico padrão recebimento'+t;$('lHP').textContent='Histórico padrão pagamento'+t;$('baseInfo').innerHTML=b?`Históricos desta empresa seguem a numeração da <b>base ${b}</b>.`:'Os códigos de histórico são diferentes na base GFB e na base CSP. A base é perguntada antes de definir o histórico padrão.'}
 async function askBase(){if(LOCK||LOCKEMP){toast('A base do Contmatic é definida pela Débora.');return false}if(emp().base)return true;const ok=await ask('Qual base do Contmatic?',`<p>Os números de histórico mudam entre as bases. Em qual base a <b>${esc(emp().nome)}</b> está?</p><label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="radio" name="qb" value="GFB" style="width:auto;min-height:auto"> Base GFB</label><label class="f" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="radio" name="qb" value="CSP" style="width:auto;min-height:auto"> Base CSP</label>`,'Confirmar');const v=(document.querySelector('input[name=qb]:checked')||{}).value;if(!ok||!v){toast('Informe a base antes de definir o histórico padrão.');return false}emp().base=v;save();$('eBase').value=v;baseLabels();renderKpis();return true}
-function renderEmp(){const e=emp();migrarApr(e);if(!PAPI&&W._arqEmp!==S.atual)carregarArqs(S.atual);renderBk();$('eNome').value=e.nome||'';$('eBanco').value=e.banco||'';$('ePref').value=e.pref||'';$('eHR').value=e.histRec||'';$('eHP').value=e.histPag||'';$('eComp').value=e.comp||'';$('eConc').checked=!!e.conc;$('eCompPag').value=e.compPag||'';$('eSemHP').checked=!!e.semHistPag;$('eCSR').checked=!!e.contaSemRegra;$('eCcPref').value=e.ccPref||'';$('eBase').value=e.base||'';baseLabels();renderPlano();renderFonte();renderPart();renderRegras();renderDl();renderKpis()}
+function renderEmp(){const e=emp();migrarApr(e);if(!PAPI&&W._arqEmp!==S.atual)carregarArqs(S.atual);renderBk();$('eNome').value=e.nome||'';$('eBanco').value=e.banco||'';$('ePref').value=e.pref||'';$('eHR').value=e.histRec||'';$('eHP').value=e.histPag||'';$('eComp').value=e.comp||'';$('eConc').checked=!!e.conc;$('eCompPag').value=e.compPag||'';$('eSemHP').checked=!!e.semHistPag;renderCCcfg();$('eCSR').checked=!!e.contaSemRegra;$('eCcPref').value=e.ccPref||'';$('eBase').value=e.base||'';baseLabels();renderPlano();renderFonte();renderPart();renderRegras();renderDl();renderKpis()}
 $('eSemHP').addEventListener('change',ev=>{emp().semHistPag=ev.target.checked;save()});$('eCSR').addEventListener('change',ev=>{emp().contaSemRegra=ev.target.checked;save()});
 [['eNome','nome'],['eBanco','banco'],['ePref','pref'],['eHR','histRec'],['eHP','histPag'],['eComp','comp'],['eCompPag','compPag'],['eCcPref','ccPref']].forEach(([id,k])=>$(id).addEventListener('change',ev=>{emp()[k]=ev.target.value.trim();save();if(k==='nome')renderEmpSel();if(k==='banco')renderBkSel();renderKpis()}));
 $('bkTb').addEventListener('change',ev=>{const tr=ev.target.closest('tr'),k=ev.target.dataset.k;if(!tr||!k)return;if(k==='conta')ev.target.value=ev.target.value.replace(/\D/g,'');emp().bancos[+tr.dataset.i][k]=ev.target.value.trim();save();renderBkSel()});
@@ -819,7 +832,7 @@ $('bAddLanc').onclick=async()=>{const ok=await ask('Lançamento manual',`<div cl
 /* ===== Centro de custo: TXT do Contmatic com vários rateios por conta (leiaute 6.3, arquivo Apelido.NAA) ===== */
 function ccCfg(){const e=emp();return e&&e.ccAtivo?e:null}
 function anaDe(e,red){const p=(e.plano||[]).find(x=>+x.red===+red);return p?String(p.ana||''):''}
-function ccDept(e,d){d=String(d??'').replace(/\D/g,'');const dp=(e.ccDePara||{})[d];if(dp)d=String(dp);if(d.length!==5)return '';const x=(e.ccPlano||[]).find(p=>{const s=String(p.cod).split('.');return s[2]===d&&s[3]!=='0000'});return x?x.cod:''}
+function ccDept(e,d){d=String(d??'').replace(/\D/g,'');const dp=(e.ccDePara||{})[d];if(dp)d=String(dp);if(!d)return '';const nv=(+e.ccNivel||3)-1;const cs=(e.ccPlano||[]).filter(p=>{const s=String(p.cod).split(/[.\-\/ ]/);return s[nv]!=null&&s[nv].replace(/^0+/,'')===d.replace(/^0+/,'')});const an=cs.filter(p=>{const s=String(p.cod).split(/[.\-\/ ]/).slice(nv+1);return s.length&&!s.every(x=>/^0+$/.test(x))});const x=an[0]||cs.find(p=>String(p.cod).split(/[.\-\/ ]/).length===nv+1)||null;return x?x.cod:''}
 function ccDistrib(v,parts){const tot=parts.reduce((s,p)=>s+p[1],0);if(!tot)return [];const c=Math.round(v*100);const out=parts.map(([k,p])=>[k,Math.round(c*p/tot)]);const dif=c-out.reduce((s,x)=>s+x[1],0);if(dif){let m=0;out.forEach((x,i)=>{if(Math.abs(x[1])>Math.abs(out[m][1]))m=i});out[m][1]+=dif}const agg={};out.forEach(([k,x])=>{agg[k]=(agg[k]||0)+x});return Object.entries(agg).filter(x=>x[1]).map(([k,x])=>[k,x/100])}
 function ccConta(e,l){const v=l.valor,pat=e.ccPatr||'99.99.99999.9999.9999';const ana=anaDe(e,l.conta);const g=ana.replace(/\D/g,'')[0]||'';
  if(!ana)return{cc:null,msg:'conta fora do plano de contas: sem centro de custo'};
@@ -849,6 +862,35 @@ async function baixarCC(){const e=emp();if(pendGen()){toast('Resolva as pendênc
   const ok=await pr;if(!ok||fora.length)return;for(const l of pc)l.ccManual=e.ccRatear||'02.99.99999.9999.9999';renderLanc()}
  const {txt,n}=buildCCTxt(W.lanc,+e.banco);const ano=(W.lanc.find(l=>!l.ignorar)||{data:new Date()}).data.getFullYear();const nome=`${e.pref||'EMPRESA'}.N${String(ano).slice(2)}`;
  const bytes=new TextEncoder().encode(txt);if(PAPI&&!PAPI.ro){W.gerado={arquivo:nome,lanc:n,em:new Date().toISOString()};PAPI.salvarResultado(nome,bytes.slice(0),`Gerou o TXT ${nome} (${n} lançamentos, com centro de custo)`);persistir()}download(nome,bytes);toast(`TXT gerado: ${n} lançamentos com centro de custo.`)}
+
+/* ===== cadastro: centro de custo ===== */
+function renderCCcfg(){const e=emp();if(!$('eCC'))return;$('eCC').checked=!!e.ccAtivo;$('ccCfgBox').hidden=!e.ccAtivo;const pl=e.ccPlano||[];
+ $('ccResumo').textContent=pl.length?`Plano por centro de custo: ${pl.length} centros carregados`:'Plano por centro de custo: nenhum (importe a planilha)';
+ $('eCcPatr').value=e.ccPatr||'';$('eCcRat').value=e.ccRatear||'';$('eCcNiv').value=e.ccNivel||'';
+ $('dlCCe').innerHTML=pl.map(x=>`<option value="${esc(x.cod)}">${esc(x.desc)}</option>`).join('');
+ const fx=Object.entries(e.ccFixo||{}).sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}));const dsc=c=>(pl.find(x=>x.cod===c)||{}).desc||'';
+ $('ccFixTb').innerHTML=fx.length?fx.map(([c,v])=>`<tr><td>${esc(c)} <span class="mut">${esc(contaNome(c)||'')}</span></td><td>${esc(v)} <span class="mut">${esc(dsc(v))}</span>${pl.length&&!pl.some(x=>x.cod===v)?' <span class="chip p">fora do plano</span>':''}</td><td><button class="x" data-ccdel="${esc(c)}" title="Remover">×</button></td></tr>`).join(''):'<tr><td colspan="3" class="mut">Nenhuma conta com centro fixo.</td></tr>'}
+function ccTab(wb,aba,jc,jd,hdr){const rows=sheetRows(wb,aba);const out=[],ja=new Set();rows.slice(hdr).forEach(r=>{const c=String((r||[])[jc]??'').trim();if(!c||!/\d/.test(c)||ja.has(c))return;ja.add(c);out.push({cod:c,desc:jd>=0?String((r||[])[jd]??'').trim():''})});return out}
+function ccDetecta(wb,aba){const rows=sheetRows(wb,aba).slice(0,400);const nc=Math.max(0,...rows.map(r=>(r||[]).length));const codeLike=v=>{const t=String(v??'').trim();return /^\d[\d.\-\/ ]*\d$/.test(t)&&(/[.\-\/]/.test(t)||t.length>=3)};const txt=v=>/[A-Za-zÀ-ú]{3}/.test(String(v??''));
+ let jc=-1,bc=0,jd=-1,bd=0;for(let j=0;j<nc;j++){const n=rows.filter(r=>codeLike((r||[])[j])).length;if(n>bc){bc=n;jc=j}}for(let j=0;j<nc;j++){if(j===jc)continue;const n=rows.filter(r=>txt((r||[])[j])&&codeLike((r||[])[jc])).length;if(n>bd){bd=n;jd=j}}
+ const hdr=Math.max(0,rows.findIndex(r=>codeLike((r||[])[jc])));return{jc,jd,hdr,nc,n:bc}}
+document.addEventListener('change',async ev=>{const t=ev.target;if(!t||!t.id)return;
+ if(t.id==='eCC'){emp().ccAtivo=t.checked;save();renderCCcfg();renderGen();renderLanc()}
+ if(t.id==='eCcNiv'){const v=+t.value.replace(/\D/g,'');emp().ccNivel=v||null;save();renderLanc()}
+ if(t.id==='eCcPatr'||t.id==='eCcRat'){const v=t.value.trim();emp()[t.id==='eCcPatr'?'ccPatr':'ccRatear']=v;save();renderLanc()}
+ if(t.id==='ccArq'&&t.files&&t.files[0]){const f=t.files[0];t.value='';try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const e=emp();const ant=(e.ccPlano||[]).length;
+   let aba=wb.SheetNames.slice().sort((x,y)=>ccDetecta(wb,y).n-ccDetecta(wb,x).n)[0];let d=ccDetecta(wb,aba);
+   const opt=(nc,sel,vazio)=>(vazio?'<option value="-1">(sem descrição)</option>':'')+Array.from({length:nc},(_,j)=>`<option value="${j}"${j===sel?' selected':''}>Coluna ${String.fromCharCode(65+j%26)}</option>`).join('');
+   const pr=ask('Importar plano por centro de custo',`<p><b>${esc(f.name)}</b>${ant?` · plano atual: ${ant} centros (será substituído)`:''}</p><p class="mut" style="margin:0 0 6px">Confira onde estão o código e a descrição; a ferramenta tentou identificar sozinha.</p><div class="row"><label class="f">Aba<select id="pcA">${wb.SheetNames.map(n=>`<option${n===aba?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label class="f">Código do centro<select id="pcC"></select></label><label class="f">Descrição<select id="pcD"></select></label></div><div id="pcP"></div>`,'Importar');
+   const tab=()=>ccTab(wb,aba,+$('pcC').value,+$('pcD').value,d.hdr);
+   const prev=()=>{const pl=tab();const faltam=[e.ccPatr,e.ccRatear,...Object.values(e.ccFixo||{})].filter(c=>c&&!pl.some(x=>x.cod===c));$('pcP').innerHTML=`<p><b>${pl.length} centros</b> encontrados.</p>${faltam.length?`<p style="color:#b45309">Estes centros usados no cadastro não estão no plano novo: ${[...new Set(faltam)].map(esc).join(', ')}. Eles continuam valendo; confira se ainda existem no sistema contábil.</p>`:''}<div class="tbl" style="max-height:220px"><table><tbody>${pl.slice(0,80).map(x=>`<tr><td>${esc(x.cod)}</td><td>${esc(x.desc)}</td></tr>`).join('')}</tbody></table></div>`};
+   const sel=()=>{$('pcC').innerHTML=opt(d.nc,d.jc,false);$('pcD').innerHTML=opt(d.nc,d.jd,true);prev()};sel();
+   $('pcA').onchange=ev=>{aba=ev.target.value;d=ccDetecta(wb,aba);sel()};$('pcC').onchange=prev;$('pcD').onchange=prev;
+   if(!(await pr))return;const pl=tab();if(!pl.length){toast('Nenhum código encontrado na coluna escolhida.');return}e.ccPlano=pl;save();renderCCcfg();renderLanc();toast(`Plano por centro de custo importado: ${pl.length} centros.`)}catch(err){toast('Não consegui ler a planilha: '+err.message)}}});
+document.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.target.closest('button');if(!b)return;
+ if(b.id==='ccVer'){const pl=emp().ccPlano||[];await ask('Plano por centro de custo',pl.length?`<div class="tbl" style="max-height:380px"><table><thead><tr><th>Código</th><th>Descrição</th></tr></thead><tbody>${pl.map(x=>`<tr><td>${esc(x.cod)}</td><td>${esc(x.desc)}</td></tr>`).join('')}</tbody></table></div>`:'<p>Nenhum plano importado.</p>','Fechar')}
+ if(b.id==='ccFixAdd'){const c=$('ccFixC').value.replace(/\D/g,''),v=$('ccFixV').value.trim();if(!c||!v){toast('Informe a conta e o centro de custo.');return}const e=emp();e.ccFixo=e.ccFixo||{};e.ccFixo[c]=v;save();$('ccFixC').value='';$('ccFixV').value='';renderCCcfg();renderLanc()}
+ if(b.dataset&&b.dataset.ccdel){const e=emp();delete (e.ccFixo||{})[b.dataset.ccdel];save();renderCCcfg();renderLanc()}});
 
 /* ===== KPIs ===== */
 function renderKpis(){const e=emp(),L=W.lanc;const rec=L.filter(l=>l.tipo==='R').reduce((s,l)=>s+l.valor,0),pag=L.filter(l=>l.tipo==='P').reduce((s,l)=>s+l.valor,0),p={length:pendGen()};
