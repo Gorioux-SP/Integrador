@@ -86,7 +86,7 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:6px;paddin
 </head>
 <body>
 <header class="top">
-  <h1>Integrador contábil <small style="font:500 12px Inter,sans-serif;opacity:.6">versão 23/12-c</small></h1>
+  <h1>Integrador contábil <small style="font:500 12px Inter,sans-serif;opacity:.6">versão 23/12-d</small></h1>
   <p>Extrato bancário e planilha de apoio entram, saem os lançamentos no layout de importação do Contmatic. Cada empresa tem plano de contas, regras e conta do banco próprios.</p>
   <div class="bar">
     <label>Empresa<select id="selEmp" style="min-width:260px"></select></label>
@@ -833,7 +833,8 @@ function buildCCTxt(lanc,banco){const e=emp(),pat=e.ccPatr||'99.99.99999.9999.99
  const grupos=[],idx={};for(const l of ok){const bk=l.bancoConta||banco;const k=l.mov?[l.mov,l.tipo,bk,+l.data].join('|'):null;if(k&&idx[k])idx[k].push(l);else{const g=[l];grupos.push(g);if(k)idx[k]=g}}
  const V=x=>r2(x).toFixed(2).padStart(17,'0'),H=h=>h?String(+h).padStart(5,'0'):'     ',C=t=>ascii(t||'').slice(0,200).padEnd(200,' '),dm=d=>String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0');
  const out=[];const r1=(tp,l,v,h,c)=>out.push(('1'+tp+dm(l.data)+V(v)+H(h)+C(c)).padEnd(229,' '));const rg2=(conta,nat,v,h,c)=>out.push(v==null?('2'+String(conta).padStart(7,'0')+nat):('2'+String(conta).padStart(7,'0')+nat+V(v)+H(h)+C(c)));const rg3=(cc,v)=>out.push('3'+String(cc).padEnd(42,' ')+V(v));
- for(const g of grupos){const l0=g[0],bk=l0.bancoConta||banco,R=l0.tipo==='R';const nb=R?'D':'C',nc=R?'C':'D';
+ for(const g0 of grupos){const g=[],byK={};for(const l of g0){const k=/^[12]/.test(anaDe(e,l.conta).replace(/\D/g,''))?'p'+l.conta:null;if(k&&byK[k])byK[k].valor=r2(byK[k].valor+l.valor);else{const c={...l};g.push(c);if(k)byK[k]=c}}
+  const l0=g[0],bk=l0.bancoConta||banco,R=l0.tipo==='R';const nb=R?'D':'C',nc=R?'C':'D';
   if(g.length===1){r1('SS',l0,l0.valor,l0.hist,l0.comp);rg2(bk,nb,null);rg3(pat,l0.valor);rg2(l0.conta,nc,null);for(const [c,v] of (ccConta(e,l0).cc||[]))rg3(c,v)}
   else{const tot=r2(g.reduce((s,l)=>s+l.valor,0));r1(R?'SM':'MS',l0,tot,l0.hist,l0.comp);const bkr=()=>{rg2(bk,nb,tot,l0.hist,l0.comp);rg3(pat,tot)};if(R)bkr();
    for(const l of g){rg2(l.conta,nc,l.valor,l.hist,l.comp);for(const [c,v] of (ccConta(e,l).cc||[]))rg3(c,v)}
